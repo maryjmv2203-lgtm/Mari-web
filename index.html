@@ -1,0 +1,1020 @@
+//teamo
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>12.12 // JAVI</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: rgba(14, 14, 19, 0.84);
+      --surface-solid: #111115;
+      --surface-hover: rgba(25, 25, 34, 0.9);
+      --border: rgba(255, 255, 255, 0.1);
+      --accent: #b4ff39;
+      --accent-dim: rgba(180, 255, 57, 0.14);
+      --accent-glow: rgba(180, 255, 57, 0.28);
+      --text: #f4f4f6;
+      --muted: #9a9aa8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #1a0b2e;
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* FONDO ANIMADO VICE CITY */
+    #vice-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .bg-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at center, rgba(10, 8, 18, 0.18) 0%, rgba(8, 6, 15, 0.62) 100%);
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 500px;
+    }
+
+    /* PANTALLA DE BLOQUEO */
+    #lock-screen {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 36px 24px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-dim);
+      border: 1px solid rgba(180, 255, 57, 0.25);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    #lock-screen h1 {
+      font-size: 1.3rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 22px;
+    }
+
+    .pin-display {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .pin-slot {
+      width: 48px;
+      height: 54px;
+      border-radius: 12px;
+      background: rgba(9, 9, 12, 0.85);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--accent);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pin-slot.filled {
+      border-color: var(--accent);
+      box-shadow: 0 0 14px var(--accent-dim);
+    }
+
+    .error-msg {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: #ff6b6b;
+      min-height: 20px;
+      margin-bottom: 12px;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 260px;
+      margin: 0 auto;
+    }
+
+    .key {
+      background: rgba(9, 9, 12, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 1.1rem;
+      padding: 14px 0;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .key:hover {
+      border-color: var(--accent);
+      background: var(--surface-hover);
+    }
+
+    .key:active {
+      transform: scale(0.96);
+    }
+
+    .key.action {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* CONTENIDO PRINCIPAL */
+    #main-content {
+      display: none;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    #main-content.visible {
+      display: block;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 30px 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72);
+    }
+
+    .meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 22px;
+    }
+
+    .meta-bar span.highlight {
+      color: var(--accent);
+    }
+
+    /* CABECERA CENTRADA CON LOGO BACK COUNTRY RADIO */
+    .hero-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .bcr-emblem {
+      width: 96px;
+      height: auto;
+      margin-bottom: 10px;
+      filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.55));
+    }
+
+    .hero-title {
+      font-size: 1.65rem;
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: -0.03em;
+      text-align: center;
+    }
+
+    /* DIAL TIPO BACK COUNTRY RADIO */
+    .radio-box {
+      background: rgba(9, 9, 13, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .radio-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .radio-station {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .radio-now {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .spotify-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(180, 255, 57, 0.4);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 10px;
+      text-decoration: none;
+      transition: all 0.18s ease;
+    }
+
+    .spotify-btn:hover {
+      background: var(--accent);
+      color: #09090b;
+    }
+
+    /* LISTA NUMERADA DE CANCIONES */
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+
+    .track-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(9, 9, 13, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+      width: 100%;
+    }
+
+    .track-item:hover {
+      border-color: rgba(180, 255, 57, 0.45);
+      background: var(--surface-hover);
+    }
+
+    .track-item.active {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+      box-shadow: 0 0 18px rgba(180, 255, 57, 0.08);
+    }
+
+    .track-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+
+    .track-item.active .track-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #09090b;
+    }
+
+    .track-info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .track-title-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .track-title-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .track-artist {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .track-open {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      text-decoration: none;
+      padding: 6px 8px;
+      border-radius: 8px;
+      transition: color 0.2s ease;
+    }
+
+    .track-item.active .track-open,
+    .track-open:hover {
+      color: var(--accent);
+    }
+
+    /* CIERRE */
+    .closing-box {
+      border-top: 1px solid var(--border);
+      padding-top: 22px;
+      text-align: center;
+    }
+
+    .closing-phrase {
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .closing-phrase span {
+      color: var(--accent);
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .shake {
+      animation: shake 0.28s ease;
+    }
+
+    @media (max-width: 420px) {
+      .hero-title { font-size: 1.42rem; }
+      .card { padding: 26px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- ESCENA ANIMADA VICE CITY SUNSET -->
+  <canvas id="vice-canvas"></canvas>
+  <div class="bg-vignette"></div>
+
+  <div class="container">
+    <!-- PANTALLA DE BLOQUEO -->
+    <section id="lock-screen">
+      <div class="badge"><span class="dot"></span> 12.12 // PRIVATE</div>
+      <h1>Enter Passcode</h1>
+
+      <div class="pin-display" id="pin-display">
+        <div class="pin-slot" id="slot-0"></div>
+        <div class="pin-slot" id="slot-1"></div>
+        <div class="pin-slot" id="slot-2"></div>
+        <div class="pin-slot" id="slot-3"></div>
+      </div>
+
+      <div class="error-msg" id="error-msg"></div>
+
+      <div class="keypad">
+        <button class="key" onclick="pressDigit('1')">1</button>
+        <button class="key" onclick="pressDigit('2')">2</button>
+        <button class="key" onclick="pressDigit('3')">3</button>
+        <button class="key" onclick="pressDigit('4')">4</button>
+        <button class="key" onclick="pressDigit('5')">5</button>
+        <button class="key" onclick="pressDigit('6')">6</button>
+        <button class="key" onclick="pressDigit('7')">7</button>
+        <button class="key" onclick="pressDigit('8')">8</button>
+        <button class="key" onclick="pressDigit('9')">9</button>
+        <button class="key action" onclick="clearPin()">CLEAR</button>
+        <button class="key" onclick="pressDigit('0')">0</button>
+        <button class="key action" onclick="backspacePin()">←</button>
+      </div>
+    </section>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main id="main-content">
+      <div class="card">
+        <div class="meta-bar">
+          <span>ID: <span class="highlight">JAVI // 12.12.2002</span></span>
+          <span>LVL <span class="highlight">24</span></span>
+        </div>
+
+        <header class="hero-header">
+          <!-- EMBLEMA BACK COUNTRY RADIO -->
+          <svg class="bcr-emblem" viewBox="0 0 180 86" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Back Country Radio">
+            <!-- Silueta de guitarra azul con borde blanco -->
+            <path d="M52 14C34 14 20 28 20 46C20 64 34 78 52 78C63 78 72 72 78 64C84 58 92 56 102 56L146 50L148 54L168 48L164 32L170 28L164 16L144 22L145 26L101 32C91 33 83 31 77 25C71 18 62 14 52 14Z" fill="#183678" stroke="#FFFFFF" stroke-width="3.2" stroke-linejoin="round"/>
+            <!-- Clavijas -->
+            <circle cx="153" cy="21" r="1.8" fill="#FFFFFF"/>
+            <circle cx="159" cy="19" r="1.8" fill="#FFFFFF"/>
+            <circle cx="156" cy="49" r="1.8" fill="#FFFFFF"/>
+            <circle cx="162" cy="47" r="1.8" fill="#FFFFFF"/>
+            <!-- Texto BACK -->
+            <text x="53" y="34" text-anchor="middle" fill="#FFFFFF" font-family="Georgia, serif" font-weight="900" font-size="11" letter-spacing="0.8">BACK</text>
+            <!-- Texto COUNTRY -->
+            <text x="89" y="49" text-anchor="middle" fill="#E62E2D" stroke="#FFFFFF" stroke-width="0.7" font-family="Georgia, serif" font-weight="900" font-size="17" letter-spacing="0.6">COUNTRY</text>
+            <!-- Texto Radio -->
+            <text x="56" y="65" text-anchor="middle" fill="#FFFFFF" font-family="'Brush Script MT', cursive, serif" font-style="italic" font-weight="700" font-size="14">Radio</text>
+          </svg>
+
+          <h1 class="hero-title">Thank you for coming into my life</h1>
+        </header>
+
+        <!-- DIAL TIPO BACK COUNTRY RADIO -->
+        <div class="radio-box">
+          <div class="radio-left">
+            <div class="radio-station"><span class="dot"></span> BACK COUNTRY RADIO // FM</div>
+            <div class="radio-now" id="radio-now">ECHO — Crusher-P</div>
+          </div>
+          <a
+            class="spotify-btn"
+            id="radio-spotify-link"
+            href="https://open.spotify.com/search/ECHO%20Crusher-P"
+            target="_blank"
+            rel="noopener noreferrer"
+          >SPOTIFY ↗</a>
+        </div>
+
+        <!-- LISTA NUMERADA DE CANCIONES -->
+        <div class="track-list">
+          <!-- 01: ECHO -->
+          <div class="track-item active" onclick="selectTrack(0, this)">
+            <div class="track-num">01</div>
+            <div class="track-info">
+              <div class="track-title-row">
+                <span class="track-title-text">ECHO</span>
+                <svg class="mini-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <rect x="3" y="6" width="18" height="13" rx="3" fill="#1b1b22" stroke="#b4ff39" stroke-width="1.8"/>
+                  <path d="M8 3L12 6L16 3" stroke="#b4ff39" stroke-width="1.8" stroke-linecap="round"/>
+                  <circle cx="9.5" cy="12.5" r="1.4" fill="#b4ff39"/>
+                  <circle cx="14.5" cy="12.5" r="1.4" fill="#b4ff39"/>
+                </svg>
+              </div>
+              <div class="track-artist">Crusher-P</div>
+            </div>
+            <a class="track-open" href="https://open.spotify.com/search/ECHO%20Crusher-P" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">↗</a>
+          </div>
+
+          <!-- 02: 505 (SIN EMOJI DE SILKSONG) -->
+          <div class="track-item" onclick="selectTrack(1, this)">
+            <div class="track-num">02</div>
+            <div class="track-info">
+              <div class="track-title-row">
+                <span class="track-title-text">505</span>
+              </div>
+              <div class="track-artist">Arctic Monkeys</div>
+            </div>
+            <a class="track-open" href="https://open.spotify.com/search/505%20Arctic%20Monkeys" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">↗</a>
+          </div>
+
+          <!-- 03: I Really Want to Stay at Your House -->
+          <div class="track-item" onclick="selectTrack(2, this)">
+            <div class="track-num">03</div>
+            <div class="track-info">
+              <div class="track-title-row">
+                <span class="track-title-text">I Really Want to Stay at Your House</span>
+                <svg class="mini-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <ellipse cx="9" cy="6.5" rx="2.1" ry="5.2" transform="rotate(-8 9 6.5)" fill="#a882dd"/>
+                  <ellipse cx="15" cy="6.5" rx="2.1" ry="5.2" transform="rotate(8 15 6.5)" fill="#a882dd"/>
+                  <ellipse cx="12" cy="15" rx="6.8" ry="5.8" fill="#a882dd"/>
+                  <ellipse cx="9.6" cy="13.5" rx="1.6" ry="1.8" fill="#ffbe0b"/>
+                  <ellipse cx="14.4" cy="13.5" rx="1.6" ry="1.8" fill="#ffbe0b"/>
+                  <rect x="9.3" y="12.5" width="0.7" height="2" fill="#09090b"/>
+                  <rect x="14.1" y="12.5" width="0.7" height="2" fill="#09090b"/>
+                  <path d="M8.2 16.5C9.5 18.5 14.5 18.5 15.8 16.5" stroke="#ffbe0b" stroke-width="2.1" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div class="track-artist">Rosa Walton &amp; Hallie Coggins</div>
+            </div>
+            <a class="track-open" href="https://open.spotify.com/search/I%20Really%20Want%20to%20Stay%20at%20Your%20House" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">↗</a>
+          </div>
+
+          <!-- 04: Flower in the Hurricane -->
+          <div class="track-item" onclick="selectTrack(3, this)">
+            <div class="track-num">04</div>
+            <div class="track-info">
+              <div class="track-title-row">
+                <span class="track-title-text">Flower in the Hurricane</span>
+                <svg class="mini-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="2.2" fill="#b4ff39"/>
+                  <path d="M7.8 7.8C5.5 10.1 5.5 13.9 7.8 16.2M16.2 7.8C18.5 10.1 18.5 13.9 16.2 16.2" stroke="#b4ff39" stroke-width="1.8" stroke-linecap="round"/>
+                  <path d="M4.8 4.8C1 8.8 1 15.2 4.8 19.2M19.2 4.8C23 8.8 23 15.2 19.2 19.2" stroke="#b4ff39" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>
+                </svg>
+              </div>
+              <div class="track-artist">Tame Impala</div>
+            </div>
+            <a class="track-open" href="https://open.spotify.com/search/Flower%20in%20the%20Hurricane%20Tame%20Impala" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">↗</a>
+          </div>
+        </div>
+
+        <footer class="closing-box">
+          <div class="closing-phrase">Thank you for changing it. <span>✦</span></div>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    /* --- LÓGICA PIN Y REPRODUCTOR --- */
+    const CORRECT_PIN = "1212";
+    let currentPin = "";
+
+    const tracks = [
+      {
+        label: "ECHO — Crusher-P",
+        url: "https://open.spotify.com/search/ECHO%20Crusher-P"
+      },
+      {
+        label: "505 — Arctic Monkeys",
+        url: "https://open.spotify.com/search/505%20Arctic%20Monkeys"
+      },
+      {
+        label: "I Really Want to Stay at Your House",
+        url: "https://open.spotify.com/search/I%20Really%20Want%20to%20Stay%20at%20Your%20House"
+      },
+      {
+        label: "Flower in the Hurricane — Tame Impala",
+        url: "https://open.spotify.com/search/Flower%20in%20the%20Hurricane%20Tame%20Impala"
+      }
+    ];
+
+    function updatePinUI() {
+      for (let i = 0; i < 4; i++) {
+        const slot = document.getElementById(`slot-${i}`);
+        if (currentPin[i]) {
+          slot.textContent = "•";
+          slot.classList.add("filled");
+        } else {
+          slot.textContent = "";
+          slot.classList.remove("filled");
+        }
+      }
+    }
+
+    function pressDigit(digit) {
+      if (currentPin.length >= 4) return;
+      document.getElementById("error-msg").textContent = "";
+      currentPin += digit;
+      updatePinUI();
+      if (currentPin.length === 4) {
+        setTimeout(checkPin, 160);
+      }
+    }
+
+    function backspacePin() {
+      currentPin = currentPin.slice(0, -1);
+      document.getElementById("error-msg").textContent = "";
+      updatePinUI();
+    }
+
+    function clearPin() {
+      currentPin = "";
+      document.getElementById("error-msg").textContent = "";
+      updatePinUI();
+    }
+
+    function checkPin() {
+      if (currentPin === CORRECT_PIN) {
+        const lock = document.getElementById("lock-screen");
+        const main = document.getElementById("main-content");
+        lock.style.opacity = "0";
+        lock.style.transform = "scale(0.97)";
+        setTimeout(() => {
+          lock.style.display = "none";
+          main.style.display = "block";
+          requestAnimationFrame(() => main.classList.add("visible"));
+        }, 380);
+      } else {
+        const display = document.getElementById("pin-display");
+        document.getElementById("error-msg").textContent = "Incorrect passcode.";
+        display.classList.add("shake");
+        setTimeout(() => {
+          display.classList.remove("shake");
+          currentPin = "";
+          updatePinUI();
+        }, 350);
+      }
+    }
+
+    function selectTrack(index, el) {
+      document.querySelectorAll(".track-item").forEach(item => item.classList.remove("active"));
+      el.classList.add("active");
+
+      const track = tracks[index];
+      document.getElementById("radio-now").textContent = track.label;
+      document.getElementById("radio-spotify-link").href = track.url;
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (document.getElementById("lock-screen").style.display === "none") return;
+      if (e.key >= "0" && e.key <= "9") pressDigit(e.key);
+      if (e.key === "Backspace") backspacePin();
+      if (e.key === "Escape") clearPin();
+    });
+
+    /* --- ANIMACIÓN VICE CITY SUNSET --- */
+    const canvas = document.getElementById("vice-canvas");
+    const ctx = canvas.getContext("2d");
+    let w, h;
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const clouds = Array.from({ length: 7 }, (_, i) => ({
+      x: (i / 7) * 1.2,
+      y: 0.1 + (i % 4) * 0.08,
+      rx: 110 + (i % 3) * 55,
+      ry: 18 + (i % 2) * 10,
+      speed: 0.00008 + (i % 3) * 0.00003
+    }));
+
+    const birds = Array.from({ length: 5 }, (_, i) => ({
+      x: 0.25 + i * 0.12,
+      y: 0.18 + (i % 3) * 0.06,
+      phase: i * 1.3,
+      speed: 0.00022 + (i % 2) * 0.00008
+    }));
+
+    const skyline = [
+      { x: 0.34, w: 0.035, h: 0.12 },
+      { x: 0.38, w: 0.045, h: 0.18 },
+      { x: 0.43, w: 0.03,  h: 0.14 },
+      { x: 0.47, w: 0.055, h: 0.23 },
+      { x: 0.53, w: 0.04,  h: 0.16 },
+      { x: 0.58, w: 0.05,  h: 0.21 },
+      { x: 0.64, w: 0.035, h: 0.15 },
+      { x: 0.68, w: 0.048, h: 0.19 },
+      { x: 0.74, w: 0.032, h: 0.11 }
+    ];
+
+    function drawPalm(baseX, baseY, topX, topY, scale, sway) {
+      ctx.save();
+      ctx.strokeStyle = "#12071f";
+      ctx.fillStyle = "#12071f";
+
+      // Tronco curvo
+      ctx.lineWidth = 7 * scale;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(baseX, baseY);
+      const cx = (baseX + topX) * 0.5 - 18 * scale;
+      const cy = (baseY + topY) * 0.5;
+      ctx.quadraticCurveTo(cx, cy, topX + sway, topY);
+      ctx.stroke();
+
+      // Hojas de palmera
+      const headX = topX + sway;
+      const headY = topY;
+      const angles = [-2.6, -2.0, -1.3, -0.5, 0.2, 0.85, 2.3];
+      angles.forEach((ang, idx) => {
+        const len = (56 + (idx % 3) * 14) * scale;
+        const a = ang + sway * 0.012;
+        const endX = headX + Math.cos(a) * len;
+        const endY = headY + Math.sin(a) * len + 18 * scale;
+        const ctrlX = headX + Math.cos(a) * (len * 0.55);
+        const ctrlY = headY + Math.sin(a) * (len * 0.35) - 8 * scale;
+
+        ctx.lineWidth = 3.2 * scale;
+        ctx.beginPath();
+        ctx.moveTo(headX, headY);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function drawCar(cx, cy, scale, bounce) {
+      ctx.save();
+      ctx.translate(cx, cy + bounce);
+      ctx.scale(scale, scale);
+
+      // Sombra bajo el auto
+      ctx.fillStyle = "rgba(5, 2, 12, 0.85)";
+      ctx.beginPath();
+      ctx.ellipse(0, 44, 138, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Llantas traseras
+      ctx.fillStyle = "#09060f";
+      ctx.fillRect(-124, 14, 28, 32);
+      ctx.fillRect(96, 14, 28, 32);
+
+      // Carrocería trasera estilo muscle coupe
+      ctx.fillStyle = "#160a24";
+      ctx.beginPath();
+      ctx.moveTo(-118, 24);
+      ctx.lineTo(-124, -4);
+      ctx.lineTo(-104, -18);
+      ctx.lineTo(-76, -48);
+      ctx.lineTo(76, -48);
+      ctx.lineTo(104, -18);
+      ctx.lineTo(124, -4);
+      ctx.lineTo(118, 24);
+      ctx.closePath();
+      ctx.fill();
+
+      // Reflejo atardecer en el techo y maletero
+      const roofGrad = ctx.createLinearGradient(0, -48, 0, -14);
+      roofGrad.addColorStop(0, "rgba(255, 130, 110, 0.55)");
+      roofGrad.addColorStop(1, "rgba(180, 45, 130, 0.15)");
+      ctx.fillStyle = roofGrad;
+      ctx.beginPath();
+      ctx.moveTo(-72, -46);
+      ctx.lineTo(72, -46);
+      ctx.lineTo(96, -18);
+      ctx.lineTo(-96, -18);
+      ctx.closePath();
+      ctx.fill();
+
+      // Luneta trasera oscura
+      ctx.fillStyle = "#0c0616";
+      ctx.beginPath();
+      ctx.moveTo(-66, -42);
+      ctx.lineTo(66, -42);
+      ctx.lineTo(84, -20);
+      ctx.lineTo(-84, -20);
+      ctx.closePath();
+      ctx.fill();
+
+      // Franja trasera oscura de luces
+      ctx.fillStyle = "#0b0512";
+      ctx.fillRect(-114, -12, 228, 22);
+
+      // Luces traseras rojas/ámbar con brillo neón
+      ctx.save();
+      ctx.shadowColor = "#ff3b1f";
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = "#ff4522";
+      ctx.fillRect(-108, -9, 64, 15);
+      ctx.fillRect(44, -9, 64, 15);
+
+      ctx.fillStyle = "#ffb703";
+      ctx.fillRect(-98, -5, 42, 7);
+      ctx.fillRect(56, -5, 42, 7);
+      ctx.restore();
+
+      // Placa VICE6
+      ctx.fillStyle = "#e8e8f0";
+      ctx.fillRect(-26, -6, 52, 16);
+      ctx.fillStyle = "#160a24";
+      ctx.font = "bold 9px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("VICE6", 0, 5);
+
+      // Escapes dobles
+      ctx.fillStyle = "#4a4458";
+      ctx.beginPath();
+      ctx.arc(-68, 24, 5, 0, Math.PI * 2);
+      ctx.arc(68, 24, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function render(t) {
+      const horizonY = h * 0.62;
+
+      // 1. Cielo atardecer Vice City
+      const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+      sky.addColorStop(0, "#1d0936");
+      sky.addColorStop(0.32, "#5e1b78");
+      sky.addColorStop(0.64, "#c93b7b");
+      sky.addColorStop(0.86, "#f77356");
+      sky.addColorStop(1, "#ffba6b");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, horizonY + 2);
+
+      // 2. Sol de atardecer en el horizonte
+      const sunX = w * 0.56;
+      const sunY = horizonY - h * 0.03;
+      const sunGrad = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, Math.min(w, h) * 0.24);
+      sunGrad.addColorStop(0, "rgba(255, 232, 160, 0.95)");
+      sunGrad.addColorStop(0.35, "rgba(255, 145, 90, 0.45)");
+      sunGrad.addColorStop(1, "rgba(255, 90, 130, 0)");
+      ctx.fillStyle = sunGrad;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, Math.min(w, h) * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3. Nubes suaves
+      clouds.forEach((c) => {
+        c.x += c.speed;
+        if (c.x > 1.2) c.x = -0.2;
+        const cx = c.x * w;
+        const cy = c.y * h;
+        const cg = ctx.createRadialGradient(cx, cy, 10, cx, cy, c.rx);
+        cg.addColorStop(0, "rgba(255, 175, 185, 0.24)");
+        cg.addColorStop(1, "rgba(180, 60, 140, 0)");
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, c.rx, c.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // 4. Aves volando
+      ctx.strokeStyle = "rgba(26, 10, 42, 0.7)";
+      ctx.lineWidth = 1.6;
+      birds.forEach((b) => {
+        b.x += b.speed;
+        if (b.x > 1.05) b.x = -0.05;
+        const bx = b.x * w;
+        const by = b.y * h + Math.sin(t * 0.002 + b.phase) * 5;
+        const flap = Math.sin(t * 0.007 + b.phase) * 4;
+        ctx.beginPath();
+        ctx.moveTo(bx - 7, by + flap);
+        ctx.quadraticCurveTo(bx - 3, by - 4, bx, by);
+        ctx.quadraticCurveTo(bx + 3, by - 4, bx + 7, by + flap);
+        ctx.stroke();
+      });
+
+      // 5. Skyline de Vice City
+      skyline.forEach((b) => {
+        const bx = b.x * w;
+        const bw = b.w * w;
+        const bh = b.h * h;
+        ctx.fillStyle = "#180a29";
+        ctx.fillRect(bx, horizonY - bh, bw, bh);
+
+        // Ventanitas iluminadas
+        ctx.fillStyle = "rgba(255, 215, 150, 0.28)";
+        for (let wy = horizonY - bh + 8; wy < horizonY - 6; wy += 9) {
+          for (let wx = bx + 5; wx < bx + bw - 5; wx += 8) {
+            if ((Math.floor(wx + wy) % 3) === 0) {
+              ctx.fillRect(wx, wy, 3, 4);
+            }
+          }
+        }
+      });
+
+      // 6. Bahía / Agua y Calle Mojada
+      const ground = ctx.createLinearGradient(0, horizonY, 0, h);
+      ground.addColorStop(0, "#5c2368");
+      ground.addColorStop(0.22, "#291042");
+      ground.addColorStop(0.55, "#160926");
+      ground.addColorStop(1, "#0b0514");
+      ctx.fillStyle = ground;
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+
+      // Reflejos horizontales en el agua/asfalto
+      for (let i = 0; i < 26; i++) {
+        const ry = horizonY + 6 + i * ((h - horizonY) / 26);
+        const wave = Math.sin(t * 0.0025 + i * 0.9) * 18;
+        const rw = (90 + (i % 5) * 35) * (1 + i * 0.04);
+        ctx.fillStyle = i < 8
+          ? "rgba(255, 145, 110, 0.16)"
+          : "rgba(225, 55, 175, 0.12)";
+        ctx.fillRect(sunX - rw * 0.5 + wave, ry, rw, 2.2);
+      }
+
+      // 7. Edificio izquierdo + Letrero Neón "VICE"
+      const bldgW = Math.max(95, w * 0.14);
+      ctx.fillStyle = "#11071e";
+      ctx.fillRect(0, horizonY - h * 0.28, bldgW, h * 0.56);
+
+      // Cartel vertical neón VICE
+      const signX = bldgW * 0.62;
+      const signY = horizonY - h * 0.23;
+      const signW = 28;
+      const signH = 104;
+
+      ctx.save();
+      ctx.shadowColor = "#ff2ae5";
+      ctx.shadowBlur = 22;
+      ctx.fillStyle = "#2b0938";
+      ctx.strokeStyle = "#ff66ee";
+      ctx.lineWidth = 2;
+      ctx.fillRect(signX, signY, signW, signH);
+      ctx.strokeRect(signX, signY, signW, signH);
+
+      ctx.fillStyle = "#ffd6fa";
+      ctx.font = "bold 15px sans-serif";
+      ctx.textAlign = "center";
+      ["V", "I", "C", "E"].forEach((ch, idx) => {
+        ctx.fillText(ch, signX + signW * 0.5, signY + 23 + idx * 22);
+      });
+      ctx.restore();
+
+      // Reflejo magenta del neón en la calle mojada
+      const neonRef = ctx.createRadialGradient(signX + 14, h * 0.85, 8, signX + 14, h * 0.85, 140);
+      neonRef.addColorStop(0, "rgba(255, 45, 220, 0.28)");
+      neonRef.addColorStop(1, "rgba(255, 45, 220, 0)");
+      ctx.fillStyle = neonRef;
+      ctx.fillRect(0, horizonY + 20, bldgW * 2.2, h - horizonY);
+
+      // 8. Palmeras meciéndose
+      const sway1 = Math.sin(t * 0.0014) * 6;
+      const sway2 = Math.cos(t * 0.0012) * 5;
+      drawPalm(w * 0.12, horizonY + h * 0.18, w * 0.16, horizonY - h * 0.34, Math.min(w, h) / 680, sway1);
+      drawPalm(w * 0.30, horizonY + h * 0.08, w * 0.31, horizonY - h * 0.17, Math.min(w, h) / 950, sway2);
+      drawPalm(w * 0.88, horizonY + h * 0.14, w * 0.85, horizonY - h * 0.24, Math.min(w, h) / 760, -sway1);
+
+      // 9. Carro Vice City en primer plano (esquina inferior derecha / centro-derecha)
+      const carScale = Math.max(0.65, Math.min(1.05, w / 920));
+      const carX = w > 760 ? w * 0.78 : w * 0.5;
+      const carY = h - 68 * carScale;
+      const bounce = Math.sin(t * 0.012) * 1.2;
+      drawCar(carX, carY, carScale, bounce);
+
+      requestAnimationFrame(render);
+    }
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
